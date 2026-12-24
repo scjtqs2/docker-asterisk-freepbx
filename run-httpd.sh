@@ -258,4 +258,9 @@ else
     echo "Warning: /usr/local/bin/sms-gateway not found, skipping startup."
 fi
 
+echo ">>> [Daemon] Starting PHP 8.2 FPM..."
+mkdir -p /run/php
+chown asterisk:asterisk /run/php
+service php8.2-fpm start
+
 exec /usr/sbin/apachectl -DFOREGROUND

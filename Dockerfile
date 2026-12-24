@@ -41,7 +41,7 @@ ENV TZ=Asia/Shanghai
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y \
     asterisk asterisk-dev \
     apache2 mariadb-client unixodbc odbc-mariadb \
-    php8.2 php8.2-cli php8.2-common libapache2-mod-php8.2 \
+    php8.2 php8.2-cli php8.2-common php8.2-fpm \
     php8.2-mysql php8.2-curl php8.2-gd php8.2-mbstring php8.2-xml \
     php8.2-zip php8.2-bcmath php8.2-intl php8.2-fileinfo php8.2-sockets \
     php8.2-sysvmsg php8.2-sysvsem php8.2-sysvshm php8.2-posix php8.2-calendar \
@@ -53,7 +53,8 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y \
     nodejs npm vim cron libicu-dev pkgconf libbluetooth3 mailutils build-essential g++ \
     libx264-dev libvpx-dev ffmpeg \
     && update-alternatives --set php /usr/bin/php8.2 \
-    && a2enmod php8.2 \
+    && a2enmod proxy_fcgi setenvif \
+    && a2enconf php8.2-fpm \
     && rm -rf /var/lib/apt/lists/*
 
 
@@ -90,8 +91,11 @@ RUN \
   sed -i 's|#AST_GROUP|AST_GROUP|' /etc/default/asterisk && \
   sed -i 's|;runuser|runuser|' /etc/asterisk/asterisk.conf && \
   sed -i 's|;rungroup|rungroup|' /etc/asterisk/asterisk.conf && \
-  sed -i 's/\(^upload_max_filesize = \).*/\120M/' /etc/php/8.2/apache2/php.ini && \
-  sed -i 's/\(^memory_limit = \).*/\1256M/' /etc/php/8.2/apache2/php.ini && \
+  sed -i 's/\(^upload_max_filesize = \).*/\120M/' /etc/php/8.2/fpm/php.ini && \
+  sed -i 's/\(^memory_limit = \).*/\1256M/' /etc/php/8.2/fpm/php.ini && \
+  echo 'opcache.jit=disable' >> /etc/php/8.2/fpm/php.ini && \
+  sed -i 's/^\(user\|group\) = www-data/\1 = asterisk/' /etc/php/8.2/fpm/pool.d/www.conf && \
+  sed -i 's/^\(listen\.owner\|listen\.group\) = www-data/\1 = asterisk/' /etc/php/8.2/fpm/pool.d/www.conf && \
   sed -i 's/^\(User\|Group\).*/\1 asterisk/' /etc/apache2/apache2.conf && \
   sed -i 's/AllowOverride None/AllowOverride All/' /etc/apache2/apache2.conf && \
   a2enmod rewrite proxy proxy_http proxy_wstunnel && \
